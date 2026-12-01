@@ -1,0 +1,10 @@
+.git/
+.venv/
+citibike_venv/
+__pycache__/
+.ipynb_checkpoints/
+data/
+models/
+*.pdf
+*.zip
+*.parquet

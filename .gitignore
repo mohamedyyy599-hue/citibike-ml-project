@@ -4,6 +4,7 @@ data/
 *.parquet
 *.csv
 *.json
+!.devcontainer/devcontainer.json
 
 # Virtual Environments
 .venv/

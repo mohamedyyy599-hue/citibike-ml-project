@@ -93,14 +93,18 @@ def create_targets(df):
     # 2. Shift backwards to create future targets
     df['target_departures_2h'] = grouped['departures'].shift(-2)
     df['target_departures_6h'] = grouped['departures'].shift(-6)
-    
+    df['net_flow_2h'] = grouped['arrivals'].shift(-2) - grouped['departures'].shift(-2) 
+    df['net_flow_6h'] = grouped['arrivals'].shift(-6) - grouped['departures'].shift(-6)
+    df['target_high_risk_2h'] = df['net_flow_2h'].abs() >= 0.3 * df['capacity']
+    df['target_high_risk_6h'] = df['net_flow_6h'].abs() >= 0.5 * df['capacity']
     # 3. Drop rows where target is NaN (the last 6 hours of each station)
-    df = df.dropna(subset=['target_departures_2h', 'target_departures_6h'])
+    df = df.dropna(subset=['target_departures_2h', 'target_departures_6h', 'target_high_risk_2h', 'target_high_risk_6h'])
     
     return df
 
 
 def time_based_split(df):
+    df = df.dropna(subset=['departures_lag_168h'])
     train_df = df[df['hour'] < '2025-05-01'].copy()
     val_df = df[(df['hour'] >= '2025-05-01') & (df['hour'] < '2025-06-01')].copy()
     test_df = df[df['hour'] >= '2025-06-01'].copy()
@@ -113,9 +117,13 @@ def validate_features(df_train: pd.DataFrame, df_val: pd.DataFrame, df_test: pd.
     assert {'target_departures_2h','target_departures_6h'}.issubset(df_train.columns)
     assert {'target_departures_2h','target_departures_6h'}.issubset(df_val.columns)
     assert {'target_departures_2h','target_departures_6h'}.issubset(df_test.columns)
+    assert {'target_high_risk_2h', 'target_high_risk_6h'}.issubset(df_train.columns)
+    assert {'target_high_risk_2h', 'target_high_risk_6h'}.issubset(df_val.columns)
+    assert {'target_high_risk_2h', 'target_high_risk_6h'}.issubset(df_test.columns)
     assert df_train['departures_lag_1h'].notna().any()
     assert df_val['departures_lag_1h'].notna().any()
     assert df_test['departures_lag_1h'].notna().any()
+    assert df_train['departures_lag_168h'].notna().any()
     assert {'hour_of_day','day_of_week', 'is_weekend'}.issubset(df_train.columns)
     assert {'hour_of_day','day_of_week', 'is_weekend'}.issubset(df_val.columns)
     assert {'hour_of_day','day_of_week', 'is_weekend'}.issubset(df_test.columns)
